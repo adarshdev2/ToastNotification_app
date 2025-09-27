@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.notifi">
+
+    <!-- Set minimum and target SDK versions -->
+    <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="24" />
+
+    <application
+        android:allowBackup="true"
+        android:label="ToastApp"
+        android:theme="@android:style/Theme.DeviceDefault">
+        
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        
+    </application>
+
+</manifest>

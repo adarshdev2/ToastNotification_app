@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# === CONFIGURATION ===
+export ANDROID_HOME=/home/yourname/android-sdk
+export PATH=$ANDROID_HOME/build-tools/22.0.1:$PATH
+PLATFORM_JAR=$ANDROID_HOME/platforms/android-22/android.jar
+
+# === CLEAN PREVIOUS BUILD ===
+rm -rf bin gen classes.dex *.apk
+mkdir -p bin gen
+
+echo "[1] Generating R.java..."
+aapt package -f -m -J gen -M AndroidManifest.xml -S res -I $PLATFORM_JAR || exit 1
+
+echo "[2] Compiling Java sources..."
+javac -source 1.7 -target 1.7 \
+  -bootclasspath $PLATFORM_JAR \
+  -classpath $PLATFORM_JAR \
+  -d bin \
+  $(find src -name "*.java") $(find gen -name "*.java") || exit 1
+
+echo "[3] Converting .class to DEX..."
+dx --dex --output=classes.dex bin/ || exit 1
+
+echo "[4] Packaging resources into unsigned APK..."
+aapt package -f -M AndroidManifest.xml -S res -I $PLATFORM_JAR -F notification-unsigned.apk . || exit 1
+
+echo "[5] Adding classes.dex to APK..."
+aapt add notification-unsigned.apk classes.dex || exit 1
+
+echo "[6] Aligning APK..."
+zipalign -f 4 notification-unsigned.apk notification-aligned.apk || exit 1
+
+# === Generate Keystore if not already exists ===
+if [ ! -f my-key1.jks ]; then
+  echo "[INFO] Generating keystore..."
+  keytool -genkey -v -keystore my-key1.jks -alias mynewalias -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass password -keypass password \
+    -dname "CN=Example, OU=Dev, O=Company, L=City, S=State, C=IN" || exit 1
+fi
+
+echo "[7] Signing APK..."
+apksigner sign --ks my-key1.jks --ks-key-alias mynewalias \
+  --ks-pass pass:password --key-pass pass:password \
+  --out notification-signed.apk notification-aligned.apk || exit 1
+
+echo "[8] Installing APK via ADB..."
+adb install -r notification-signed.apk || exit 1
+
+echo "[✔] Build complete. APK installed: notification-signed.apk"
